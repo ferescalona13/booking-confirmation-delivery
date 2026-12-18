@@ -2,12 +2,19 @@ import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { DeliveriesModule } from './deliveries/deliveries.module.js';
+import { SimulatorModule } from './simulator/simulator.module.js';
 import { StorageModule } from './storage/storage.module.js';
+
+// The simulated guest phones run in this process unless SIMULATOR_ENABLED=false
+// (for example when GUEST_WEBHOOK_URL points at a real device service).
+const simulator =
+  process.env.SIMULATOR_ENABLED === 'false' ? [] : [SimulatorModule];
 
 @Module({
   imports: [
     StorageModule.forRoot(),
     DeliveriesModule.forRoot(),
+    ...simulator,
     // Keep last: it owns the catch-all GET /:code route.
     BookingsModule,
   ],
