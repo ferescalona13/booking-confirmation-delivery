@@ -6,5 +6,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    // e2e tests never touch the real data file.
+    env: { STORAGE_DRIVER: 'memory' },
   },
 });
