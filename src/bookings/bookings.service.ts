@@ -4,7 +4,8 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import type { Delivery } from '../deliveries/delivery.entity.js';
+import { Clock } from '../common/clock.js';
+import { type Delivery, newDelivery } from '../deliveries/delivery.entity.js';
 import { type DataState, StateStore } from '../storage/state-store.js';
 import type { Booking } from './booking.entity.js';
 import type { CreateBookingInput } from './bookings.schemas.js';
@@ -23,6 +24,7 @@ export class BookingsService {
   constructor(
     private readonly store: StateStore,
     private readonly codes: ConfirmationCodeGenerator,
+    private readonly clock: Clock,
   ) {}
 
   /**
@@ -48,7 +50,7 @@ export class BookingsService {
         };
       }
 
-      const now = new Date().toISOString();
+      const now = this.clock.now().toISOString();
       const booking: Booking = {
         code: this.reserveUniqueCode(draft),
         reservationId: input.reservationId,
@@ -56,14 +58,7 @@ export class BookingsService {
         deliveryId: randomUUID(),
         createdAt: now,
       };
-      const delivery: Delivery = {
-        id: booking.deliveryId,
-        bookingCode: booking.code,
-        status: 'PENDING',
-        attempts: 0,
-        nextAttemptAt: now,
-        createdAt: now,
-      };
+      const delivery = newDelivery(booking.deliveryId, booking.code, now);
       draft.bookings[booking.code] = booking;
       draft.deliveries[delivery.id] = delivery;
       return { booking, delivery };

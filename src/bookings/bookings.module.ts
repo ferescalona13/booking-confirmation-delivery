@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { Clock } from '../common/clock.js';
 import {
   BookingsController,
   ConfirmationLookupController,
@@ -9,7 +10,7 @@ import { ConfirmationCodeGenerator } from './confirmation-code.generator.js';
 @Module({
   // ConfirmationLookupController (GET /:code) goes last: see its comment.
   controllers: [BookingsController, ConfirmationLookupController],
-  providers: [BookingsService, ConfirmationCodeGenerator],
+  providers: [BookingsService, ConfirmationCodeGenerator, Clock],
   exports: [BookingsService],
 })
 export class BookingsModule {}
