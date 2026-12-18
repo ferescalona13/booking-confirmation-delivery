@@ -1,10 +1,13 @@
 {
   "name": "booking-confirmation-delivery",
   "version": "0.0.1",
-  "description": "",
+  "description": "Booking API that delivers confirmation codes to guests out-of-band, with retries until acknowledged",
   "author": "",
   "private": true,
   "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "scripts": {
     "build": "nest build",
