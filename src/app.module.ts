@@ -2,6 +2,7 @@ import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { APP_PIPE } from '@nestjs/core';
 import { BookingsModule } from './bookings/bookings.module.js';
 import { DeliveriesModule } from './deliveries/deliveries.module.js';
+import { HealthModule } from './health/health.module.js';
 import { SimulatorModule } from './simulator/simulator.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
@@ -14,6 +15,8 @@ const simulator =
   imports: [
     StorageModule.forRoot(),
     DeliveriesModule.forRoot(),
+    // Before BookingsModule: GET /health must win over the catch-all GET /:code.
+    HealthModule,
     ...simulator,
     // Keep last: it owns the catch-all GET /:code route.
     BookingsModule,

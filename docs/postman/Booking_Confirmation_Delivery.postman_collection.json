@@ -1,0 +1,3357 @@
+{
+  "info": {
+    "name": "Booking Confirmation Delivery",
+    "description": "Automated version of docs/Manual_Testing_Plan.pdf (test case ids match).\n\nBefore running: start the server with the fast retry settings in .env (DELIVERY_BASE_DELAY_MS=1000, DELIVERY_MAX_DELAY_MS=2000, DELIVERY_SEND_TIMEOUT_MS=400).\n\nRun folders A to H in order with the Collection Runner (uncheck folder Z, which is manual). Folder F ends by waiting out the rate limit window (up to a minute). Guests use fixed emails (ana@example.com, ...); every run picks new reservation ids (R + 4 random digits, in the rid_<guest> variables), so it can be re-run without resetting data. Requests that wait or poll use pre-request delays and setNextRequest, so run them through the Runner rather than one at a time.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get(\"rid_ana\")) {",
+          "  function newRid() {",
+          "    const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+          "    let id;",
+          "    do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+          "    return id;",
+          "  }",
+          "  pm.collectionVariables.set(\"rid_ana\", \"\");",
+          "  pm.collectionVariables.set(\"rid_lopez\", \"\");",
+          "  pm.collectionVariables.set(\"rid_carl\", \"\");",
+          "  pm.collectionVariables.set(\"rid_dave\", \"\");",
+          "  pm.collectionVariables.set(\"rid_eve\", \"\");",
+          "  pm.collectionVariables.set(\"rid_ivan\", \"\");",
+          "  pm.collectionVariables.set(\"rid_kim\", \"\");",
+          "  pm.collectionVariables.set(\"rid_gina\", \"\");",
+          "  pm.collectionVariables.set(\"rid_frank\", \"\");",
+          "  pm.collectionVariables.set(\"rid_hugo\", \"\");",
+          "  pm.collectionVariables.set(\"rid_lena\", \"\");",
+          "  pm.collectionVariables.set(\"rid_ana\", newRid());",
+          "  pm.collectionVariables.set(\"rid_lopez\", newRid());",
+          "  pm.collectionVariables.set(\"rid_carl\", newRid());",
+          "  pm.collectionVariables.set(\"rid_dave\", newRid());",
+          "  pm.collectionVariables.set(\"rid_eve\", newRid());",
+          "  pm.collectionVariables.set(\"rid_ivan\", newRid());",
+          "  pm.collectionVariables.set(\"rid_kim\", newRid());",
+          "  pm.collectionVariables.set(\"rid_gina\", newRid());",
+          "  pm.collectionVariables.set(\"rid_frank\", newRid());",
+          "  pm.collectionVariables.set(\"rid_hugo\", newRid());",
+          "  pm.collectionVariables.set(\"rid_lena\", newRid());",
+          "  pm.collectionVariables.set(\"runStartedAt\", Date.now() - 2000);",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "rid_ana",
+      "value": ""
+    },
+    {
+      "key": "rid_lopez",
+      "value": ""
+    },
+    {
+      "key": "rid_carl",
+      "value": ""
+    },
+    {
+      "key": "rid_dave",
+      "value": ""
+    },
+    {
+      "key": "rid_eve",
+      "value": ""
+    },
+    {
+      "key": "rid_ivan",
+      "value": ""
+    },
+    {
+      "key": "rid_kim",
+      "value": ""
+    },
+    {
+      "key": "rid_gina",
+      "value": ""
+    },
+    {
+      "key": "rid_frank",
+      "value": ""
+    },
+    {
+      "key": "rid_hugo",
+      "value": ""
+    },
+    {
+      "key": "rid_lena",
+      "value": ""
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "codeUpper",
+      "value": ""
+    },
+    {
+      "key": "deliveryId",
+      "value": ""
+    },
+    {
+      "key": "ackToken",
+      "value": ""
+    },
+    {
+      "key": "createdAt",
+      "value": ""
+    },
+    {
+      "key": "lastAttemptAt",
+      "value": ""
+    },
+    {
+      "key": "runStartedAt",
+      "value": ""
+    },
+    {
+      "key": "retryAfter",
+      "value": ""
+    },
+    {
+      "key": "pollTries",
+      "value": "0"
+    },
+    {
+      "key": "ridRetries",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "A. Create bookings (POST /bookings)",
+      "item": [
+        {
+          "name": "TC-01 Create a booking",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "pm.collectionVariables.set(\"rid_ana\", \"\");",
+                  "pm.collectionVariables.set(\"rid_lopez\", \"\");",
+                  "pm.collectionVariables.set(\"rid_carl\", \"\");",
+                  "pm.collectionVariables.set(\"rid_dave\", \"\");",
+                  "pm.collectionVariables.set(\"rid_eve\", \"\");",
+                  "pm.collectionVariables.set(\"rid_ivan\", \"\");",
+                  "pm.collectionVariables.set(\"rid_kim\", \"\");",
+                  "pm.collectionVariables.set(\"rid_gina\", \"\");",
+                  "pm.collectionVariables.set(\"rid_frank\", \"\");",
+                  "pm.collectionVariables.set(\"rid_hugo\", \"\");",
+                  "pm.collectionVariables.set(\"rid_lena\", \"\");",
+                  "pm.collectionVariables.set(\"rid_ana\", newRid());",
+                  "pm.collectionVariables.set(\"rid_lopez\", newRid());",
+                  "pm.collectionVariables.set(\"rid_carl\", newRid());",
+                  "pm.collectionVariables.set(\"rid_dave\", newRid());",
+                  "pm.collectionVariables.set(\"rid_eve\", newRid());",
+                  "pm.collectionVariables.set(\"rid_ivan\", newRid());",
+                  "pm.collectionVariables.set(\"rid_kim\", newRid());",
+                  "pm.collectionVariables.set(\"rid_gina\", newRid());",
+                  "pm.collectionVariables.set(\"rid_frank\", newRid());",
+                  "pm.collectionVariables.set(\"rid_hugo\", newRid());",
+                  "pm.collectionVariables.set(\"rid_lena\", newRid());",
+                  "pm.collectionVariables.set(\"runStartedAt\", Date.now() - 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_ana\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "  pm.test(\"Booking accepted, delivery pending\", () => {",
+                  "    pm.expect(body.reservationId).to.eql(pm.collectionVariables.get(\"rid_ana\"));",
+                  "    pm.expect(body.reservationId).to.match(/^R\\d{4}$/);",
+                  "    pm.expect(body.guest).to.eql(\"ana@example.com\");",
+                  "    pm.expect(body.delivery.status).to.eql(\"PENDING\");",
+                  "  });",
+                  "  pm.test(\"No confirmation code in the response\", () => {",
+                  "    pm.expect(Object.keys(body)).to.have.members([\"reservationId\", \"guest\", \"createdAt\", \"delivery\"]);",
+                  "    pm.expect(Object.keys(body.delivery)).to.eql([\"status\"]);",
+                  "  });",
+                  "  pm.collectionVariables.set(\"createdAt\", body.createdAt);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\",\n  \"guest\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-02 Guest email is normalized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_lopez\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "  pm.test(\"Email trimmed and lowercased\", () => pm.expect(body.guest).to.eql(\"ana.lopez@example.com\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_lopez}}\",\n  \"guest\": \"  Ana.Lopez@Example.COM \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-03a Repeat the same booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Same booking returned (same createdAt)\", () => pm.expect(body.createdAt).to.eql(pm.collectionVariables.get(\"createdAt\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\",\n  \"guest\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-03b Phone has one confirmation for the reservation",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_ana\"));",
+                  "pm.test(\"Exactly one confirmation for this reservation\", () => pm.expect(mine).to.have.length(1));",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/ana@example.com"
+          }
+        },
+        {
+          "name": "TC-04 Same reservation, different guest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Message mentions: is already booked for another guest\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"is already booked for another guest\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\",\n  \"guest\": \"bob@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-05 Missing reservationId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: reservationId: Invalid input: expected string, received undefined\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"reservationId: Invalid input: expected string, received undefined\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"guest\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-06 Missing guest",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: guest: Invalid input: expected string, received undefined\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"guest: Invalid input: expected string, received undefined\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-07 Invalid email address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: guest: Invalid email address\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"guest: Invalid email address\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\",\n  \"guest\": \"ana-at-example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-08 Blank reservationId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: reservationId: Too small\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"reservationId: Too small\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"   \",\n  \"guest\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-09 reservationId at the 64-character limit",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"R111111111111111111111111111111111111111111111111111111111111111\",\n  \"guest\": \"limit@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-10 reservationId over 64 characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: reservationId: Too big\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"reservationId: Too big\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"R1111111111111111111111111111111111111111111111111111111111111111\",\n  \"guest\": \"limit@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-11 Unknown field in the body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: Unrecognized key: 'notes'\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Unrecognized key: \\\"notes\\\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ana}}\",\n  \"guest\": \"ana@example.com\",\n  \"notes\": \"late arrival\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-12 Wrong data type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: reservationId: Invalid input: expected string, received number\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"reservationId: Invalid input: expected string, received number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": 123,\n  \"guest\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-13 Malformed JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: JSON\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"JSON\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"reservationId\": \"{{rid_ana}}\",",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-14 Empty body",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: Invalid input: expected object, received undefined\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Invalid input: expected object, received undefined\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/bookings"
+          }
+        }
+      ]
+    },
+    {
+      "name": "B. Delivery and lookup (GET /:code)",
+      "item": [
+        {
+          "name": "TC-15 The confirmation reaches the phone",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_ana\"));",
+                  "pm.test(\"One confirmation for the reservation, received once\", () => {",
+                  "  pm.expect(mine).to.have.length(1);",
+                  "  pm.expect(mine[0].confirmationCode).to.match(/^[a-z0-9]{5}$/);",
+                  "  pm.expect(mine[0].timesReceived).to.eql(1);",
+                  "});",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/ana@example.com"
+          }
+        },
+        {
+          "name": "TC-16 Look up the booking by code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Booking details\", () => {",
+                  "  pm.expect(body.confirmationCode).to.eql(pm.collectionVariables.get(\"code\"));",
+                  "  pm.expect(body.reservationId).to.eql(pm.collectionVariables.get(\"rid_ana\"));",
+                  "  pm.expect(body.guest).to.eql(\"ana@example.com\");",
+                  "});",
+                  "pm.test(\"Delivered and acknowledged on the first attempt\", () => {",
+                  "  pm.expect(body.delivery.status).to.eql(\"ACKNOWLEDGED\");",
+                  "  pm.expect(body.delivery.attempts).to.eql(1);",
+                  "  pm.expect(body.delivery.acknowledgedAt).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"No ack token exposed\", () => pm.expect(pm.response.text()).to.not.include(\"ackToken\"));",
+                  "pm.collectionVariables.set(\"lastAttemptAt\", body.delivery.lastAttemptAt);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-17 Codes are case-insensitive",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Same booking\", () => pm.expect(body.confirmationCode).to.eql(pm.collectionVariables.get(\"code\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{codeUpper}}"
+          }
+        },
+        {
+          "name": "TC-18 No more retries after the ack",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 5000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Attempts unchanged\", () => {",
+                  "  pm.expect(body.delivery.attempts).to.eql(1);",
+                  "  pm.expect(body.delivery.lastAttemptAt).to.eql(pm.collectionVariables.get(\"lastAttemptAt\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-19 Unknown code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Message mentions: No booking for confirmation code zzzz9\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"No booking for confirmation code zzzz9\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/zzzz9"
+          }
+        },
+        {
+          "name": "TC-20 Code too short",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: must be 5 letters or digits\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"must be 5 letters or digits\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/abc"
+          }
+        },
+        {
+          "name": "TC-21 Code too long",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: must be 5 letters or digits\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"must be 5 letters or digits\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/abcdef"
+          }
+        },
+        {
+          "name": "TC-22 Code with special characters",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: must be 5 letters or digits\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"must be 5 letters or digits\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ab-12"
+          }
+        },
+        {
+          "name": "TC-23 There is no list bookings endpoint",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: must be 5 letters or digits\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"must be 5 letters or digits\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/bookings"
+          }
+        },
+        {
+          "name": "TC-24 Root path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Message mentions: Cannot GET /\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Cannot GET /\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "C. Acknowledgements (POST /deliveries/:id/ack)",
+      "item": [
+        {
+          "name": "TC-25 Ack with a wrong token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Message mentions: Invalid ack token\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Invalid ack token\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackToken\": \"wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-28 Ack with an invalid delivery id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: Invalid UUID\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Invalid UUID\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/123/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackToken\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-29 Ack for a delivery that does not exist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Message mentions: Unknown delivery\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Unknown delivery\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/00000000-0000-4000-8000-000000000000/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackToken\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-30 Ack without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: ackToken: Invalid input\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"ackToken: Invalid input\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "D. Reliability scenarios",
+      "item": [
+        {
+          "name": "TC-31.1 Carl's phone goes offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"stats_carl\", JSON.stringify(pm.response.json().stats));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/carl@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-31.2 Carl books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_carl\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_carl}}\",\n  \"guest\": \"carl@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-31.3 Nothing arrives while offline",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 5000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_carl\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"stats_carl\"));",
+                  "pm.test(\"Not received, several messages dropped\", () => {",
+                  "  pm.expect(mine).to.have.length(0);",
+                  "  pm.expect(body.stats.messagesDropped - before.messagesDropped).to.be.at.least(2);",
+                  "});",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/carl@example.com"
+          }
+        },
+        {
+          "name": "TC-31.4 Carl's phone comes back online",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/carl@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-31.5 Delivered once after reconnecting",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_carl\"));",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(mine.length > 0) && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Exactly one confirmation, received once\", () => {",
+                  "    pm.expect(mine).to.have.length(1);",
+                  "    pm.expect(mine[0].timesReceived).to.eql(1);",
+                  "  });",
+                  "}",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/carl@example.com"
+          }
+        },
+        {
+          "name": "TC-31.6 Booking acknowledged after the retries",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(body.delivery.status === \"ACKNOWLEDGED\") && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Acknowledged after several attempts\", () => {",
+                  "    pm.expect(body.delivery.status).to.eql(\"ACKNOWLEDGED\");",
+                  "    pm.expect(body.delivery.attempts).to.be.at.least(3);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-32.1 Dave's acks get lost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"stats_dave\", JSON.stringify(pm.response.json().stats));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/dave@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackLossRate\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-32.2 Dave books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_dave\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_dave}}\",\n  \"guest\": \"dave@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-32.3 Re-sent but shown once",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 6000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_dave\"));",
+                  "const before = JSON.parse(pm.collectionVariables.get(\"stats_dave\"));",
+                  "pm.test(\"One confirmation, received several times, duplicates ignored\", () => {",
+                  "  pm.expect(mine).to.have.length(1);",
+                  "  pm.expect(mine[0].timesReceived).to.be.at.least(2);",
+                  "  pm.expect(body.stats.duplicatesIgnored - before.duplicatesIgnored).to.be.at.least(1);",
+                  "  pm.expect(body.stats.acksLost - before.acksLost).to.be.at.least(2);",
+                  "});",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/dave@example.com"
+          }
+        },
+        {
+          "name": "TC-32.4 Booking is SENT, not acknowledged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Status SENT\", () => pm.expect(body.delivery.status).to.eql(\"SENT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-32.5 Acks get through again",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/dave@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackLossRate\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-32.6 Booking acknowledged",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(body.delivery.status === \"ACKNOWLEDGED\") && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Status ACKNOWLEDGED\", () => pm.expect(body.delivery.status).to.eql(\"ACKNOWLEDGED\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-32.7 Still shown once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_dave\"));",
+                  "pm.test(\"Still one confirmation\", () => pm.expect(mine).to.have.length(1));",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/dave@example.com"
+          }
+        },
+        {
+          "name": "TC-33.1 Eve's network loses half of everything",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/eve@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dropRate\": 0.5,\n  \"ackLossRate\": 0.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-33.2 Eve books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_eve\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_eve}}\",\n  \"guest\": \"eve@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-33.3 Eventually received",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_eve\"));",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(mine.length > 0) && tries < 40) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Confirmation received\", () => pm.expect(mine).to.have.length(1));",
+                  "}",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/eve@example.com"
+          }
+        },
+        {
+          "name": "TC-33.4 Eventually acknowledged",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(body.delivery.status === \"ACKNOWLEDGED\") && tries < 40) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Status ACKNOWLEDGED\", () => pm.expect(body.delivery.status).to.eql(\"ACKNOWLEDGED\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        },
+        {
+          "name": "TC-33.5 Shown once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_eve\"));",
+                  "pm.test(\"Exactly one confirmation\", () => pm.expect(mine).to.have.length(1));",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/eve@example.com"
+          }
+        },
+        {
+          "name": "TC-33.6 Restore Eve's network",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/eve@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": true,\n  \"dropRate\": 0,\n  \"ackLossRate\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "E. Simulated phones (/simulator)",
+      "item": [
+        {
+          "name": "TC-36 List all phones",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Array of phones\", () => {",
+                  "  pm.expect(body).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(body[0]).to.have.all.keys(\"guest\", \"settings\", \"inbox\", \"stats\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests"
+          }
+        },
+        {
+          "name": "TC-37 Configure a phone before the guest books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Phone is offline\", () => {",
+                  "  pm.expect(body.guest).to.eql(\"ivan@example.com\");",
+                  "  pm.expect(body.settings).to.eql({ online: false, dropRate: 0, ackLossRate: 0 });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/ivan@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-38 Unknown phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Message mentions: No device has received anything for nobody@example.com\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"No device has received anything for nobody@example.com\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/nobody@example.com"
+          }
+        },
+        {
+          "name": "TC-39 Invalid email in the path",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: Invalid email address\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Invalid email address\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/not-an-email"
+          }
+        },
+        {
+          "name": "TC-40 Rate out of range",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: dropRate: Too big\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"dropRate: Too big\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/ana@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dropRate\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-41 Wrong setting type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: online: Invalid input: expected boolean, received string\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"online: Invalid input: expected boolean, received string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/ana@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": \"yes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-42 Unknown setting",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Message mentions: Unrecognized key: 'speed'\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Unrecognized key: \\\"speed\\\"\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/ana@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"speed\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-43 Unsigned webhook is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Message mentions: Missing webhook signature\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Missing webhook signature\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-44.1 Ivan books while offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_ivan\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_ivan}}\",\n  \"guest\": \"ivan@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-44.2 Restore normal settings",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/ivan@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": true,\n  \"dropRate\": 0,\n  \"ackLossRate\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-44.3 Delivered once",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_ivan\"));",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(mine.length > 0) && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"One confirmation for the reservation\", () => pm.expect(mine).to.have.length(1));",
+                  "}",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/ivan@example.com"
+          }
+        },
+        {
+          "name": "TC-44.4 Booking acknowledged",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(body.delivery.status === \"ACKNOWLEDGED\") && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Status ACKNOWLEDGED\", () => pm.expect(body.delivery.status).to.eql(\"ACKNOWLEDGED\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/{{code}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "F. Rate limiting (GET /:code)",
+      "description": "Works with any limit up to ~90 lookups per window (default 60 per minute). TC-48 waits for the window to end (up to a minute), so the next run starts fresh.",
+      "item": [
+        {
+          "name": "TC-45 Lookups over the limit are rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(pm.response.code === 429) && tries < 100) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  const body = pm.response.json();",
+                  "  pm.test(\"Status is 429 once the limit is used up\", () => pm.response.to.have.status(429));",
+                  "  pm.test(\"Message says to try again later\", () =>",
+                  "    pm.expect(body.message).to.eql(\"Too many confirmation code lookups, try again later\"));",
+                  "  pm.test(\"Retry-After says how long to wait\", () =>",
+                  "    pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.above(0));",
+                  "  pm.collectionVariables.set(\"retryAfter\", pm.response.headers.get(\"Retry-After\"));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/zzzz9"
+          }
+        },
+        {
+          "name": "TC-46 Malformed codes are blocked too",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 429\", () => pm.response.to.have.status(429));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/abc"
+          }
+        },
+        {
+          "name": "TC-47a Bookings are not limited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_kim\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_kim}}\",\n  \"guest\": \"kim@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-47b Simulator is not limited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests"
+          }
+        },
+        {
+          "name": "TC-48 Lookups allowed again after the window",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Wait out the window reported by Retry-After (plus a second).",
+                  "setTimeout(() => {}, (Number(pm.collectionVariables.get(\"retryAfter\")) + 1) * 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"A fresh window\", () =>",
+                  "  pm.expect(Number(pm.response.headers.get(\"X-RateLimit-Remaining\"))).to.eql(Number(pm.response.headers.get(\"X-RateLimit-Limit\")) - 1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/zzzz9"
+          }
+        }
+      ]
+    },
+    {
+      "name": "G. Signed webhooks (POST /simulator/webhook)",
+      "description": "The phone only accepts webhooks signed with the shared secret. TC-50 signs in a pre-request script with the development secret, so it assumes WEBHOOK_SECRET is not set.",
+      "item": [
+        {
+          "name": "TC-49a Forged signature is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Message mentions: Invalid webhook signature\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Invalid webhook signature\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Webhook-Timestamp",
+                "value": "{{$timestamp}}"
+              },
+              {
+                "key": "X-Webhook-Signature",
+                "value": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryId\": \"fake-1\",\n  \"confirmationCode\": \"fake1\",\n  \"reservationId\": \"R0000\",\n  \"guest\": \"mallory@example.com\",\n  \"attempt\": 1,\n  \"ackUrl\": \"http://localhost:3000/deliveries/00000000-0000-4000-8000-000000000000/ack\",\n  \"ackToken\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-49b Old timestamp is rejected (replay)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Message mentions: Webhook timestamp is too old or in the future\", () => {",
+                  "  const m = [].concat(pm.response.json().message).join(\" | \");",
+                  "  pm.expect(m).to.include(\"Webhook timestamp is too old or in the future\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Webhook-Timestamp",
+                "value": "1700000000"
+              },
+              {
+                "key": "X-Webhook-Signature",
+                "value": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryId\": \"fake-1\",\n  \"confirmationCode\": \"fake1\",\n  \"reservationId\": \"R0000\",\n  \"guest\": \"mallory@example.com\",\n  \"attempt\": 1,\n  \"ackUrl\": \"http://localhost:3000/deliveries/00000000-0000-4000-8000-000000000000/ack\",\n  \"ackToken\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-49c Nothing reached the phone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/mallory@example.com"
+          }
+        },
+        {
+          "name": "TC-50a Correctly signed webhook is accepted",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sign the body exactly as the server does, with the development secret.",
+                  "const secret = \"dev-only-webhook-secret-change-me\";",
+                  "const ts = Math.floor(Date.now() / 1000).toString();",
+                  "const sig = CryptoJS.HmacSHA256(ts + \".\" + pm.request.body.raw, secret).toString(CryptoJS.enc.Hex);",
+                  "pm.request.headers.upsert({ key: \"X-Webhook-Timestamp\", value: ts });",
+                  "pm.request.headers.upsert({ key: \"X-Webhook-Signature\", value: \"sha256=\" + sig });"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Accepted by the phone\", () => pm.expect(pm.response.json()).to.have.property(\"duplicate\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/webhook",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliveryId\": \"signed-1\",\n  \"confirmationCode\": \"sign1\",\n  \"reservationId\": \"R0000\",\n  \"guest\": \"signed@example.com\",\n  \"attempt\": 1,\n  \"ackUrl\": \"http://localhost:3000/deliveries/00000000-0000-4000-8000-000000000000/ack\",\n  \"ackToken\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-50b The phone shows it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Signed confirmation in the inbox\", () =>",
+                  "  pm.expect(pm.response.json().inbox.map((e) => e.confirmationCode)).to.include(\"sign1\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/signed@example.com"
+          }
+        }
+      ]
+    },
+    {
+      "name": "H. Health checks (GET /health, GET /health/live)",
+      "description": "Readiness (/health) checks storage, the delivery worker and pending deliveries; liveness (/health/live) only that the process runs. \"deliveries\" may be \"degraded\" (still 200) if an earlier run left a delivery pending for over an hour, so the checks accept it.",
+      "item": [
+        {
+          "name": "TC-51 Readiness: every check up",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Overall status is ok (or degraded)\", () => pm.expect(body.status).to.be.oneOf([\"ok\", \"degraded\"]));",
+                  "pm.test(\"Health report, not a booking lookup\", () => pm.expect(body).to.have.property(\"details\").and.not.have.property(\"confirmationCode\"));",
+                  "pm.test(\"Storage is up and counts the bookings\", () => {",
+                  "  pm.expect(body.details.storage.status).to.eql(\"up\");",
+                  "  pm.expect(body.details.storage.bookings).to.be.above(0);",
+                  "});",
+                  "pm.test(\"Delivery worker is up and polled in the last 30 s\", () => {",
+                  "  pm.expect(body.details.deliveryWorker.status).to.eql(\"up\");",
+                  "  pm.expect(body.details.deliveryWorker.enabled).to.eql(true);",
+                  "  pm.expect(body.details.deliveryWorker.secondsSinceLastPoll).to.be.at.most(30);",
+                  "});",
+                  "pm.test(\"Deliveries report pending count and oldest age\", () => {",
+                  "  pm.expect(body.details.deliveries.status).to.be.oneOf([\"up\", \"degraded\"]);",
+                  "  pm.expect(body.details.deliveries.pending).to.be.a(\"number\");",
+                  "  pm.expect(body.details.deliveries.oldestPendingSeconds).to.be.a(\"number\");",
+                  "});",
+                  "pm.test(\"Nothing is down\", () => pm.expect(body.error).to.eql({}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "TC-52 Liveness",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only says the process is running\", () =>",
+                  "  pm.expect(pm.response.json()).to.eql({ status: \"ok\", info: {}, error: {}, details: {} }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health/live"
+          }
+        },
+        {
+          "name": "TC-53.1 Lena's phone goes offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/lena@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-53.2 Lena books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_lena\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_lena}}\",\n  \"guest\": \"lena@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-53.3 Readiness counts her pending delivery",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 1000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"At least one delivery pending\", () => pm.expect(body.details.deliveries.pending).to.be.at.least(1));",
+                  "pm.test(\"A guest offline for seconds does not make the app down\", () => pm.expect(body.error).to.eql({}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "TC-53.4 Lena's phone comes back online",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/lena@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-53.5 Lena gets her confirmation",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Give the delivery worker time to act (fast retry settings assumed).",
+                  "setTimeout(() => {}, 2000);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_lena\"));",
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(mine.length > 0) && tries < 30) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"One confirmation\", () => pm.expect(mine).to.have.length(1));",
+                  "}",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/lena@example.com"
+          }
+        },
+        {
+          "name": "TC-54 Health is not rate-limited (65 requests)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const tries = Number(pm.collectionVariables.get(\"pollTries\") || 0) + 1;",
+                  "if (!(tries >= 65 || pm.response.code !== 200) && tries < 65) {",
+                  "  // Not there yet: run this request again, without checking anything.",
+                  "  pm.collectionVariables.set(\"pollTries\", tries);",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"pollTries\", 0);",
+                  "  pm.test(\"Still 200 after 65 requests (the lookup limit is 60)\", () => pm.response.to.have.status(200));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Z. Manual (exclude from the Runner)",
+      "description": "These need a person: reading the ack token from data/state.json, restarting the server, or watching the server log. Run them one by one, following the steps in docs/Manual_Testing_Plan.pdf. Uncheck this folder in the Collection Runner. The reservation id each guest uses is in the collection variables rid_<guest>.",
+      "item": [
+        {
+          "name": "TC-26 Repeated ack with the valid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Still ACKNOWLEDGED\", () => pm.expect(body.status).to.eql(\"ACKNOWLEDGED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackToken\": \"{{ackToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set the collection variable ackToken first: open data/state.json and copy deliveries[<deliveryId variable>].ackToken. Expected: 200, status ACKNOWLEDGED, same acknowledgedAt as TC-16."
+          }
+        },
+        {
+          "name": "TC-27.1 Gina's phone goes offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/gina@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-27.2 Gina books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_gina\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_gina}}\",\n  \"guest\": \"gina@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-27.3 Ack her pending delivery by hand",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/deliveries/{{deliveryId}}/ack",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ackToken\": \"{{ackToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "In data/state.json, find the booking whose reservationId is the rid_gina collection variable; copy its deliveryId into the deliveryId variable, and that delivery's ackToken into ackToken. Expected: 200, ACKNOWLEDGED; afterwards GET /<code> shows attempts no longer growing."
+          }
+        },
+        {
+          "name": "TC-34.1 Frank's phone goes offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/frank@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-34.2 Frank books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_frank\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_frank}}\",\n  \"guest\": \"frank@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-34.3 After restarting the server: delivered",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const mine = body.inbox.filter((e) => e.reservationId === pm.collectionVariables.get(\"rid_frank\"));",
+                  "pm.test(\"One confirmation after the restart\", () => pm.expect(mine).to.have.length(1));",
+                  "if (mine[0]) {",
+                  "  pm.collectionVariables.set(\"code\", mine[0].confirmationCode);",
+                  "  pm.collectionVariables.set(\"codeUpper\", mine[0].confirmationCode.toUpperCase());",
+                  "  pm.collectionVariables.set(\"deliveryId\", mine[0].deliveryId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/simulator/guests/frank@example.com",
+            "description": "Before sending: wait 3 s, stop the server (Ctrl+C), start it again (npm run start:dev), wait 3 s. Then check GET /{{code}}: ACKNOWLEDGED with attempts >= 2."
+          }
+        },
+        {
+          "name": "TC-35.1 Hugo's phone goes offline",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/hugo@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Needs the server running with the DEFAULT retry delays. Book with TC-35.2, watch the \"attempt N failed\" log lines for ~2 minutes: gaps grow 2-4 s, 4-8 s, 8-16 s, 16-32 s, then at most 60 s. Then send TC-35.3."
+          }
+        },
+        {
+          "name": "TC-35.2 Hugo books",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function newRid() {",
+                  "  const used = [\"ana\",\"lopez\",\"carl\",\"dave\",\"eve\",\"ivan\",\"kim\",\"gina\",\"frank\",\"hugo\",\"lena\"].map((w) => pm.collectionVariables.get(\"rid_\" + w + \"\"));",
+                  "  let id;",
+                  "  do { id = \"R\" + (1000 + Math.floor(Math.random() * 9000)); } while (used.includes(id));",
+                  "  return id;",
+                  "}",
+                  "const body = pm.response.json();",
+                  "const reused = pm.response.code === 409 ||",
+                  "  (pm.response.code === 202 && Date.parse(body.createdAt) < Number(pm.collectionVariables.get(\"runStartedAt\")));",
+                  "const retries = Number(pm.collectionVariables.get(\"ridRetries\") || 0);",
+                  "if (reused && retries < 20) {",
+                  "  pm.collectionVariables.set(\"ridRetries\", retries + 1);",
+                  "  pm.collectionVariables.set(\"rid_hugo\", newRid());",
+                  "  postman.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set(\"ridRetries\", 0);",
+                  "  pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/bookings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": \"{{rid_hugo}}\",\n  \"guest\": \"hugo@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "TC-35.3 Hugo's phone comes back online",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/simulator/guests/hugo@example.com/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"online\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

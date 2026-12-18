@@ -19,6 +19,12 @@ phone is simulated in the same process, but talks to the API only over HTTP.
 - [Tests](#tests)
 - [Trade-offs and next steps](#trade-offs-and-next-steps)
 - [Assumptions](#assumptions)
+- [Not built](#not-built)
+- [AI log](#ai-log)
+- [Time spent](#time-spent)
+
+The same run instructions, assumptions, AI log and time spent are also in
+[docs/README.md](docs/README.md).
 
 ## Quick start
 
@@ -32,7 +38,14 @@ npm run start:dev        # http://localhost:3000, reloads on changes
 Other scripts: `npm run build` then `npm run start:prod`; `npm test` (unit),
 `npm run test:e2e` (end-to-end), `npm run lint`.
 
+Interactive API docs (Swagger UI): <http://localhost:3000/docs>. The OpenAPI
+document is at `/docs-json`.
+
 Data is saved to `data/state.json`. Delete the file to start over.
+
+Manual testing: `docs/Manual_Testing_Plan.pdf` (50 step-by-step cases) and
+the matching Postman collection in `docs/postman/` (folders A to H run in the
+Collection Runner; start the app with the fast demo settings below).
 
 ## Demo
 
@@ -83,13 +96,22 @@ delays in `.env` (see [Configuration](#configuration)):
 
 ## API
 
+Also in Swagger UI at `/docs`, where every endpoint can be tried out.
+
 ### Booking API
 
 | Endpoint | Description |
 |---|---|
 | `POST /bookings` | Body `{ "reservationId": "R123", "guest": "ana@example.com" }`. Creates the booking and schedules delivery of its code. **202** `{ reservationId, guest, createdAt, delivery: { status } }`, without the code. Repeating the same reservation returns the existing booking; the same reservation with another guest is **409**. Invalid body: **400**. |
-| `GET /:code` | Booking details for a confirmation code (case-insensitive): `{ confirmationCode, reservationId, guest, createdAt, delivery: { status, attempts, lastAttemptAt, acknowledgedAt } }`. Malformed code: **400**. Unknown code: **404**. |
+| `GET /:code` | Booking details for a confirmation code (case-insensitive): `{ confirmationCode, reservationId, guest, createdAt, delivery: { status, attempts, lastAttemptAt, acknowledgedAt } }`. Malformed code: **400**. Unknown code: **404**. Over 60 lookups a minute from one IP: **429** with `Retry-After`. |
 | `POST /deliveries/:id/ack` | Called by the guest's phone. Body `{ "ackToken": "..." }` from the message. **200** `{ deliveryId, status, acknowledgedAt }`, also when already acknowledged. Wrong token: **403**. Unknown delivery: **404**. |
+
+### Health
+
+| Endpoint | Description |
+|---|---|
+| `GET /health` | Readiness: `storage` (readable within 1 s), `deliveryWorker` (completed a poll in the last 30 s) and `deliveries` (pending count, oldest age). **200** when all are up; **503** if storage or the worker is down. A delivery pending over an hour makes it `degraded`, still 200. |
+| `GET /health/live` | Liveness: **200** while the process runs. Checks nothing else. |
 
 Delivery status: `PENDING` (not yet accepted by the phone), `SENT` (accepted,
 waiting for the ack), `ACKNOWLEDGED` (done). `PENDING` and `SENT` are retried.
@@ -98,7 +120,7 @@ waiting for the ack), `ACKNOWLEDGED` (done). `PENDING` and `SENT` are retried.
 
 | Endpoint | Description |
 |---|---|
-| `POST /simulator/webhook` | Where the server delivers confirmations. Returns **503** when the phone is unreachable. |
+| `POST /simulator/webhook` | Where the server delivers confirmations. Requires a valid signature (**401** otherwise). Returns **503** when the phone is unreachable. |
 | `GET /simulator/guests` | All phones. |
 | `GET /simulator/guests/:guest` | One phone: `inbox` (what the guest sees), `stats`, `settings`. |
 | `PUT /simulator/guests/:guest/settings` | Any of `{ "online": false, "dropRate": 0.5, "ackLossRate": 1 }`. Works before the guest books. |
@@ -118,7 +140,7 @@ sequenceDiagram
     API-->>C: 202 Accepted (no code)
     loop every 500 ms until acknowledged
         W->>S: claim due deliveries, schedule next retry
-        W->>P: POST webhook {deliveryId, code, ackUrl, ackToken}
+        W->>P: POST webhook {deliveryId, code, ackUrl, ackToken}, HMAC-signed
         alt phone reachable
             P-->>W: 200 → status SENT
             P->>P: store if new deliveryId, ignore if duplicate
@@ -151,8 +173,9 @@ src/
   bookings/      POST /bookings, GET /:code, confirmation code generator
   deliveries/    delivery worker, backoff, ack endpoint, webhook channel, config
   simulator/     simulated guest phones (the other end of the webhook)
+  health/        GET /health and /health/live
   storage/       async state store: JSON file and in-memory drivers
-  common/        injectable clock
+  common/        injectable clock, webhook signatures, OpenAPI setup
 test/            end-to-end tests and the test harness
 ```
 
@@ -199,6 +222,18 @@ secret sent only inside the message. The ack must present it, compared in
 constant time. Knowing a delivery id is not enough to mark someone else's
 confirmation as delivered. The token never appears in API responses.
 
+**Webhooks are signed (HMAC-SHA256), the scheme Stripe and GitHub use.**
+Without it, anyone who knows the webhook URL could send a guest a fake
+confirmation. Each message carries `X-Webhook-Timestamp` and
+`X-Webhook-Signature: sha256=<HMAC of "timestamp.body">`, made with a secret
+shared by server and phone (`WEBHOOK_SECRET`). The phone recomputes it over the
+exact bytes received, before parsing anything, so a forged or modified message
+is rejected with 401. The timestamp is part of what is signed, and messages
+older than 5 minutes are rejected, so a captured message can't be replayed
+later. Every retry is signed again with a fresh timestamp. Together with the
+ack token, both directions are authenticated: the signature proves the message
+came from the server, the ack token proves the ack came from the phone.
+
 **`POST /bookings` is idempotent per reservation.** A retried or
 double-submitted request returns the existing booking instead of creating a
 second code, so one reservation can never produce two confirmations. The same
@@ -213,6 +248,30 @@ case-insensitively, so `A2B34` works like `a2b34`. Uniqueness is enforced by
 checking and claiming the code inside a single atomic store update, with up to
 10 retries on collision. A separate "check, then insert" would let two
 requests claim the same code.
+
+**`GET /:code` is rate-limited per client IP.** A code has 5 characters, about
+60 million values: without a limit, a script could try codes until it hits real
+bookings and their guests' emails. At 60 lookups a minute per IP, finding one
+specific code would take years. Every lookup counts, including unknown and
+malformed codes, since those are exactly what guessing produces; the 429
+response says when to retry (`Retry-After`). Only this route is limited: a
+global limit would also throttle the phones' acks, and booking creation is a
+different concern (authentication, below).
+
+**Separate readiness and liveness checks (`@nestjs/terminus`).** `GET /health`
+answers "can it do its job?": 503 when storage can't be read or the delivery
+worker has stopped completing polls, so a load balancer stops sending traffic.
+`GET /health/live` only answers "is the process running?", so a storage outage
+never makes an orchestrator restart the app in a loop. A delivery pending for
+over an hour makes the app `degraded` rather than down: it still works, but a
+guest is probably unreachable and someone should look.
+
+**OpenAPI docs generated from the validators.** `@nestjs/swagger` reads the
+same Zod schemas the validation pipe enforces (`@Body({ schema })`,
+`@Param(name, { schema })`), so the documented request bodies and parameters
+can't drift from what the API actually accepts. Only descriptions, examples and
+response shapes are written by hand. Swagger UI is mounted at `/docs` before
+the Nest routes, so `GET /:code` never catches it.
 
 **Storage: one JSON file behind an async interface.** It meets "no database,
 asynchronous reads and writes", and pending deliveries survive a restart, which
@@ -240,6 +299,9 @@ points the API at any other device service.
 | Same booking posted twice, or concurrently | One booking and one delivery; the repeat gets the same booking back. |
 | Two worker polls at once | The atomic claim moves `nextAttemptAt` forward, so a delivery is sent once per retry. |
 | Someone acks with a guessed delivery id | 403: the ack token doesn't match. |
+| Someone sends the phone a fake or modified confirmation | 401: the signature doesn't match. |
+| Someone replays a captured confirmation later | 401: the signed timestamp is more than 5 minutes old. |
+| Someone scripts code guesses | After 60 lookups a minute from one IP: 429 until the window ends. |
 
 ## Configuration
 
@@ -261,6 +323,9 @@ precedence). Invalid values stop startup with a clear error.
 | `DELIVERY_SEND_TIMEOUT_MS` | `1500` | A send taking longer counts as failed. Must be under half of the base delay. |
 | `GUEST_WEBHOOK_URL` | `http://localhost:$PORT/simulator/webhook` | Where confirmations are sent. |
 | `PUBLIC_BASE_URL` | `http://localhost:$PORT` | Base of the ack URL in each message. |
+| `WEBHOOK_SECRET` | public dev secret | Shared secret for webhook signatures, at least 16 characters. Unset, a development secret is used and startup logs a warning: set it in production. |
+| `LOOKUP_RATE_LIMIT` | `60` | Max `GET /:code` lookups per client IP per window. |
+| `LOOKUP_RATE_WINDOW_MS` | `60000` | Rate limit window. |
 | `SIMULATOR_ENABLED` | `true` | Serve the simulated phones in this process. |
 | `SIMULATOR_DROP_RATE` | `0` | Default share of incoming messages a phone loses (0 to 1). |
 | `SIMULATOR_ACK_LOSS_RATE` | `0` | Default share of acks lost on the way back (0 to 1). |
@@ -268,8 +333,8 @@ precedence). Invalid values stop startup with a clear error.
 ## Tests
 
 ```bash
-npm test             # 48 unit tests
-npm run test:e2e     # 15 end-to-end tests
+npm test             # 70 unit tests
+npm run test:e2e     # 31 end-to-end tests
 ```
 
 **Unit tests** cover the storage guarantees (copies on read, all-or-nothing
@@ -284,7 +349,13 @@ worker polls, so the tests are deterministic without mocking any HTTP, storage
 or simulator logic. Scenarios: phone online; offline then back; acks lost;
 **20 guests with 50% of messages and 50% of acks lost** (seeded randomness), where
 each guest ends up with exactly their one code; **a server restart** with a
-pending delivery; and the real background worker on real time.
+pending delivery; the real background worker on real time; rate limiting
+(429 after the limit, malformed codes counted, other endpoints unaffected,
+lookups allowed again after the window); webhook signatures (unsigned,
+forged, modified and replayed messages rejected, real deliveries accepted);
+health checks (all up, 503 with storage down while liveness stays 200); and
+the OpenAPI document (every route listed, schemas taken from the validators,
+no confirmation code in the POST response).
 
 ## Trade-offs and next steps
 
@@ -303,13 +374,21 @@ would need:
   attempts or some hours, and give support a way to see stuck deliveries.
 - **Simulator memory.** The phone's de-duplication memory is in-memory; a real
   app would keep it in local storage so it survives the app restarting.
-- **Security.** Webhooks aren't signed, and the API has no authentication or
-  rate limiting. `GET /:code` exposes the guest's email to anyone with the
-  code, and 5-character codes could be guessed by trying many. Next: HMAC-signed
-  webhooks, auth on `POST /bookings`, rate limiting on `GET /:code`, and maybe
-  masking the email.
-- **Observability.** Logs only. Next: metrics for attempts, time to ack and
-  pending deliveries; a health check; OpenAPI docs.
+- **Security.** `POST /bookings` has no authentication, and `GET /:code`
+  exposes the guest's email to anyone with the code. Next: auth on
+  `POST /bookings`, and maybe masking the email. The webhook secret is one
+  shared secret; a real system would have one per device or integration, and
+  support rotating it (accepting the old and new secret for a while).
+- **Rate limit scope.** Counters live in memory, so each instance limits on its
+  own and a restart resets them; with several instances, they would move to a
+  shared store such as Redis. Clients are told apart by IP: behind a load
+  balancer, Express's `trust proxy` must be set so the real client IP is used.
+  A distributed attacker with many IPs needs more (for example longer codes or
+  alerting on many 404s).
+- **Observability.** Logs and health checks. Next: metrics for attempts, time
+  to ack and pending deliveries.
+- **API docs in production.** `/docs` is always on. A public deployment might
+  turn it off or put it behind auth, and leave out the simulator routes.
 
 ## Assumptions
 
@@ -323,3 +402,82 @@ would need:
   retries, and the phone de-duplicates.
 - Retry timings are short so the demo is quick to watch; production would use
   longer ones.
+- The guest's device is a phone app reached by webhook; the spec leaves the
+  channel open.
+- "Retry until acknowledged" means no maximum number of attempts.
+- The code must not be in the `POST /bookings` response, since delivery is
+  out-of-band.
+- A JSON file counts as "no database": reads and writes are asynchronous.
+- One instance: the JSON file can't be shared by several processes.
+
+## Not built
+
+Left out on purpose, or for lack of time:
+
+- **Email channel.** Considered and dropped: a re-sent email is a visible
+  duplicate in the guest's inbox. The worker only depends on a
+  `DeliveryChannel` interface, so email or push would be another
+  implementation.
+- **Authentication.** `POST /bookings` is open, and `GET /:code` shows the
+  guest's email to anyone who has the code (lookups are rate-limited).
+- **A real database and several instances.** Every update rewrites the whole
+  JSON file, which is fine for thousands of bookings. Several instances would
+  need a database (the claim becomes a conditional update) or a queue.
+- **Alerting on stuck deliveries.** `GET /health` reports `degraded` when a
+  delivery has been pending over an hour, but nothing notifies anyone, and
+  there is no dead-letter state: retries never stop, as the spec asks.
+- **Delivery history.** Only the latest attempt is kept (`attempts`,
+  `lastAttemptAt`), not a log of each attempt and its error.
+- **Metrics** (attempts, time to ack, pending count) and **a Dockerfile**.
+- **Webhook secret rotation** and one secret per device. There is one shared
+  secret (`WEBHOOK_SECRET`).
+- **Shared rate-limit counters.** They live in memory per instance and reset
+  on restart.
+- **Persistent de-duplication on the phone.** The simulated phone remembers
+  delivery ids in memory; a real app would keep them in local storage.
+- **Manual test coverage of the last two extras.** Both have automated
+  end-to-end tests. The health checks are in the Postman collection (folder H,
+  TC-51 to TC-54) but not in the PDF test plan; Swagger is in neither.
+
+## AI log
+
+I used **Claude Code** (model Claude Opus 5.5) in VS Code throughout, as a
+pair programmer. It wrote most of the code, tests and documents; I made the
+decisions, reviewed the work, ran the manual tests and made every commit
+myself.
+
+| Step | What I asked for | What the AI did | My input and review |
+|---|---|---|---|
+| Setup | A NestJS + TypeScript project | Generated the project and removed the default monitoring module and AI-assistant files | Asked for the cleanup |
+| Analysis | Read the challenge and propose an approach, no code yet | Wrote the analysis and a 6-step plan: outbox pattern, at-least-once delivery with de-duplication on the device, exponential backoff, ack token | Asked how the guest receives the code and whether email could work; chose the webhook channel only |
+| Steps 1 to 6 | Implement the plan one step at a time | Storage, bookings, delivery worker, simulated phones, end-to-end tests, README | Reviewed each step before the next one; asked where the delivery settings live |
+| Manual testing | A Postman testing plan as a PDF | A 50-case PDF plan and a Postman collection that runs automatically | Ran the cases in Postman; asked for fixed guest emails and `R` + 4-digit reservation ids; asked about a failing case (TC-26: the ack token variable was empty) |
+| Extras | Suggest extras with what they do and why | Listed options; built rate limiting, signed webhooks, health checks and Swagger, in the order I picked | Picked the extras and the order |
+| Docs | These submission notes | Wrote this file from the session history and git log | Chose the headings; reviewed it |
+
+**Checks on the AI's work:** each change was type-checked, linted and run
+against the full unit and end-to-end suites, and the main flows were run
+against the real server. Problems found along the way and fixed:
+
+- `/health` answered 500 instead of 503 when storage was down, because one
+  check threw instead of reporting "down".
+- The fake clock in the tests disagreed with real time until the booking
+  service used the injected clock.
+- The Postman checks failed on repeated runs with fixed emails until they were
+  scoped to each run's reservation.
+- Swagger dropped the email format from the request body until it was set on
+  the Zod schema.
+
+## Time spent
+
+All on 2026-12-18, from the session history and commit times:
+
+| Period | Time | Work |
+|---|---|---|
+| 13:27 to 14:08 | 0h40 | Project setup before reading the challenge (empty NestJS project) |
+| 14:15 to 14:40 | 0h25 | Reading the challenge, analysis and plan |
+| 14:40 to 15:11 | 0h30 | Core implementation and tests (steps 1 to 6) |
+| 15:11 to 16:26 | 1h15 | Manual testing plan (PDF), Postman collection, manual testing |
+| 16:26 to 16:53 | 0h25 | Extras: rate limiting, signed webhooks, health checks, Swagger |
+| 16:53 to 17:10 | 0h15 | Submission notes |
+| **Total** | **≈ 3h30** | **≈ 2h50 counting only from receiving the challenge (14:15)** |

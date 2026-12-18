@@ -17,6 +17,9 @@ export class DeliveriesModule {
   static forRoot(overrides: Partial<DeliveryConfig> = {}): DynamicModule {
     return {
       module: DeliveriesModule,
+      // Global, so the health check can read the worker's status without
+      // importing (and so re-creating) this dynamic module.
+      global: true,
       controllers: [DeliveriesController],
       providers: [
         {

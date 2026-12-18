@@ -23,6 +23,8 @@ export class DeliveryWorker implements OnApplicationBootstrap, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private currentPoll?: Promise<void>;
   private stopped = false;
+  private readonly startedAt = Date.now();
+  private lastPollAt?: number;
 
   constructor(
     private readonly deliveries: DeliveriesService,
@@ -45,7 +47,20 @@ export class DeliveryWorker implements OnApplicationBootstrap, OnModuleDestroy {
   async runOnce(): Promise<number> {
     const messages = await this.deliveries.claimDue(this.config.batchSize);
     await Promise.all(messages.map((message) => this.deliver(message)));
+    this.lastPollAt = Date.now();
     return messages.length;
+  }
+
+  /**
+   * For the health check: whether the loop runs, and how long since a poll
+   * last completed (since startup if none has yet). Real time, not Clock:
+   * this is about the process, not about delivery scheduling.
+   */
+  status(): { enabled: boolean; msSinceLastPoll: number } {
+    return {
+      enabled: this.config.workerEnabled,
+      msSinceLastPoll: Date.now() - (this.lastPollAt ?? this.startedAt),
+    };
   }
 
   private async deliver(message: ConfirmationMessage): Promise<void> {

@@ -73,6 +73,7 @@ export class Harness {
 
     const app = (await builder.compile()).createNestApplication({
       logger: false,
+      rawBody: true, // as in main.ts: needed to check webhook signatures
     });
     await app.listen(port, '127.0.0.1');
     return new Harness(app, baseUrl, clock, config);
