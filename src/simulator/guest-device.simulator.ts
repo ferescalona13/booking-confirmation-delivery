@@ -139,9 +139,14 @@ export class GuestDeviceSimulator implements OnModuleDestroy {
     return toView(device);
   }
 
+  /** Resolves once every ack sent so far has finished (or failed). */
+  async whenIdle(): Promise<void> {
+    await Promise.allSettled(this.pendingAcks);
+  }
+
   /** Lets in-flight acks finish on shutdown. */
   async onModuleDestroy(): Promise<void> {
-    await Promise.allSettled(this.pendingAcks);
+    await this.whenIdle();
   }
 
   private async acknowledge(

@@ -32,7 +32,7 @@ describe('GuestDeviceSimulator', () => {
   });
 
   /** Waits for background acks to finish. */
-  const flushAcks = () => simulator.onModuleDestroy();
+  const flushAcks = () => simulator.whenIdle();
 
   it('stores a new confirmation and acks it with the token', async () => {
     expect(simulator.receive(message())).toEqual({ duplicate: false });
