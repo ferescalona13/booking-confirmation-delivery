@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { createServer } from 'node:net';
 import { AppModule } from '../../src/app.module.js';
 import { Clock } from '../../src/common/clock.js';
+import type { NewContact } from '../../src/common/contact.js';
 import {
   DELIVERY_CONFIG,
   type DeliveryConfig,
@@ -33,9 +34,10 @@ export interface HarnessOptions {
 }
 
 /**
- * The whole app on a real HTTP port: the worker sends real webhooks to the
- * simulator, which sends real acks back. By default the test drives the
- * worker (`deliverRound`) and the clock, so every run is deterministic.
+ * The whole app on a real HTTP port: the worker sends real push, SMS and
+ * email requests to the simulator, which sends real acks back. By default the
+ * test drives the worker (`deliverRound`) and the clock, so every run is
+ * deterministic.
  */
 export class Harness {
   private constructor(
@@ -52,6 +54,8 @@ export class Harness {
       {
         workerEnabled: false,
         webhookUrl: `${baseUrl}/simulator/webhook`,
+        smsGatewayUrl: `${baseUrl}/simulator/sms`,
+        emailProviderUrl: `${baseUrl}/simulator/email`,
         publicBaseUrl: baseUrl,
         ...options.config,
       },
@@ -89,7 +93,7 @@ export class Harness {
 
   /**
    * Moves time past the longest retry delay, runs one worker poll and waits
-   * for the phones' acks to land. Returns how many deliveries were attempted.
+   * for the guests' acks to land. Returns how many deliveries were attempted.
    */
   async deliverRound(): Promise<number> {
     this.clock.advance(this.config.maxDelayMs);
@@ -98,23 +102,61 @@ export class Harness {
     return attempted;
   }
 
-  async book(reservationId: string, guest: string): Promise<void> {
+  /**
+   * Books for a guest: by push to their device, or from the start to `to`,
+   * a phone number ("+...", by SMS) or an email address.
+   */
+  async book(reservationId: string, guest: string, to?: string): Promise<void> {
     const response = await this.http('POST', '/bookings', {
       reservationId,
       guest,
+      ...(to && { contact: contactFor(to) }),
     });
     if (response.status !== 202) {
       throw new Error(`POST /bookings -> ${response.status}`);
     }
   }
 
-  async setDevice(guest: string, settings: object): Promise<void> {
-    await this.http('PUT', `/simulator/guests/${guest}/settings`, settings);
+  /**
+   * PUT /bookings/:reservationId/contact, to "push" or to a phone number or
+   * email address; returns the raw response.
+   */
+  changeContact(reservationId: string, to: string): Promise<Response> {
+    return this.http(
+      'PUT',
+      `/bookings/${encodeURIComponent(reservationId)}/contact`,
+      contactFor(to),
+    );
   }
 
-  /** The guest's phone, as GET /simulator/guests/:guest returns it. */
+  /** Settings of the guest's device (push). */
+  async setDevice(guest: string, settings: object): Promise<void> {
+    await this.http('PUT', `${devicePath(guest)}/settings`, settings);
+  }
+
+  /** The guest's device (push), as GET /simulator/guests/:guest returns it. */
   async device(guest: string): Promise<any> {
-    return (await this.http('GET', `/simulator/guests/${guest}`)).json();
+    return (await this.http('GET', devicePath(guest))).json();
+  }
+
+  /** Settings of an SMS or email inbox. */
+  async setInbox(address: string, settings: object): Promise<void> {
+    await this.http('PUT', `${inboxPath(address)}/settings`, settings);
+  }
+
+  /** An SMS or email inbox, as GET /simulator/inboxes/:address returns it. */
+  async inbox(address: string): Promise<any> {
+    return (await this.http('GET', inboxPath(address))).json();
+  }
+
+  /** Every delivery of a reservation, oldest first, straight from storage. */
+  async deliveriesFor(reservationId: string): Promise<any[]> {
+    const code = await this.codeFor(reservationId);
+    return this.app.get(StateStore).read((s) =>
+      Object.values(s.deliveries)
+        .filter((d) => d.bookingCode === code)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    );
   }
 
   /** The booking as GET /:code returns it. */
@@ -152,6 +194,22 @@ export class Harness {
       body: body ? JSON.stringify(body) : undefined,
     });
   }
+}
+
+/** "push", a phone number ("+...", SMS) or an email address. */
+export function contactFor(to: string): NewContact {
+  if (to === 'push') return { channel: 'push' };
+  return to.startsWith('+')
+    ? { channel: 'sms', address: to }
+    : { channel: 'email', address: to };
+}
+
+function devicePath(guest: string): string {
+  return `/simulator/guests/${encodeURIComponent(guest)}`;
+}
+
+function inboxPath(address: string): string {
+  return `/simulator/inboxes/${encodeURIComponent(address)}`;
 }
 
 function freePort(): Promise<number> {

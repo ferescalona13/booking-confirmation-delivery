@@ -11,6 +11,7 @@ function booking(code: string, reservationId = `R-${code}`): Booking {
     code,
     reservationId,
     guest: 'ana@example.com',
+    contact: { channel: 'push', address: 'ana@example.com' },
     deliveryId: `d-${code}`,
     createdAt: '2026-12-18T00:00:00.000Z',
   };
@@ -63,11 +64,11 @@ describe.each(implementations)('%s', (_name, factory) => {
     });
 
     const read = await store.read((s) => s.bookings.abc12);
-    read!.guest = 'changed';
+    read!.contact.address = 'changed';
     const written = await store.update((draft) => draft.bookings.abc12);
-    written!.guest = 'changed';
+    written!.contact.address = 'changed';
 
-    expect((await store.read((s) => s.bookings.abc12))!.guest).toBe(
+    expect((await store.read((s) => s.bookings.abc12))!.contact.address).toBe(
       'ana@example.com',
     );
   });
@@ -152,6 +153,47 @@ describe('JsonFileStateStore persistence', () => {
       'not valid JSON',
     );
     expect(await readFile(filePath, 'utf8')).toBe('{ not json');
+  });
+
+  it('upgrades a version 1 file (push only) and saves it as version 2', async () => {
+    const filePath = join(tempDir, 'state.json');
+    const v1Booking = {
+      code: 'abc12',
+      reservationId: 'R1',
+      guest: 'ana@example.com',
+      deliveryId: 'd-1',
+      createdAt: '2026-12-18T00:00:00.000Z',
+    };
+    const v1Delivery = {
+      id: 'd-1',
+      bookingCode: 'abc12',
+      status: 'PENDING',
+      ackToken: 'token',
+      attempts: 2,
+      nextAttemptAt: '2026-12-18T00:01:00.000Z',
+      createdAt: '2026-12-18T00:00:00.000Z',
+    };
+    await writeFile(
+      filePath,
+      JSON.stringify({
+        version: 1,
+        bookings: { abc12: v1Booking },
+        deliveries: { 'd-1': v1Delivery },
+      }),
+      'utf8',
+    );
+
+    const store = new JsonFileStateStore(filePath);
+    await store.init();
+    const push = { channel: 'push', address: 'ana@example.com' };
+
+    expect(await store.read((s) => s)).toEqual({
+      bookings: { abc12: { ...v1Booking, contact: push } },
+      deliveries: { 'd-1': { ...v1Delivery, contact: push } },
+    });
+
+    await store.update(() => {});
+    expect(JSON.parse(await readFile(filePath, 'utf8')).version).toBe(2);
   });
 
   it('refuses to start on a file with an unknown format', async () => {

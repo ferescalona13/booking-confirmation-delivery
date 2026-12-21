@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -25,17 +26,17 @@ const AckSchema = z.strictObject({ ackToken: z.string().min(1).max(200) });
 export class DeliveriesController {
   constructor(private readonly deliveries: DeliveriesService) {}
 
-  /** Called by the guest's device once it has stored the confirmation. */
+  /** Called once the guest has received the confirmation (by the device app, or the link in the SMS or email). */
   @Post(':id/ack')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Acknowledge a delivered confirmation',
     description:
-      'Sent by the guest device to the ackUrl in the webhook message, with ' +
+      'Sent to the ackUrl in the confirmation message, with ' +
       'the ackToken from that message. Stops the retries. Idempotent: ' +
       'acknowledging again returns the same result.',
   })
-  @ApiParam({ name: 'id', description: 'deliveryId from the webhook message' })
+  @ApiParam({ name: 'id', description: 'deliveryId from the message' })
   @ApiOkResponse({
     description: 'Delivery acknowledged',
     schema: {
@@ -50,6 +51,10 @@ export class DeliveriesController {
   @ApiBadRequestResponse({ description: 'Invalid id or body' })
   @ApiForbiddenResponse({ description: 'Wrong ackToken' })
   @ApiNotFoundResponse({ description: 'Unknown delivery' })
+  @ApiConflictResponse({
+    description:
+      'The guest changed their contact: this delivery was replaced by one to the new contact',
+  })
   async acknowledge(
     @Param('id', { schema: z.uuid() }) id: string,
     @Body({ schema: AckSchema }) body: z.infer<typeof AckSchema>,

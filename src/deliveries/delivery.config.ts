@@ -16,8 +16,14 @@ const DeliveryConfigSchema = z
     maxDelayMs: z.coerce.number().int().positive().default(60_000),
     /** A send that takes longer counts as failed. */
     sendTimeoutMs: z.coerce.number().int().positive().default(1_500),
-    /** Where the guest's device receives confirmations. */
+    /** Where the guest's device receives confirmations by push (the default). */
     webhookUrl: z.url().default(`http://localhost:${port}/simulator/webhook`),
+    /** SMS gateway the confirmations by SMS are submitted to. */
+    smsGatewayUrl: z.url().default(`http://localhost:${port}/simulator/sms`),
+    /** Email provider the confirmations by email are submitted to. */
+    emailProviderUrl: z
+      .url()
+      .default(`http://localhost:${port}/simulator/email`),
     /** Base of the ack URL put in each message. */
     publicBaseUrl: z.url().default(`http://localhost:${port}`),
   })
@@ -48,6 +54,8 @@ export function loadDeliveryConfig(
     maxDelayMs: env.DELIVERY_MAX_DELAY_MS,
     sendTimeoutMs: env.DELIVERY_SEND_TIMEOUT_MS,
     webhookUrl: env.GUEST_WEBHOOK_URL,
+    smsGatewayUrl: env.SMS_GATEWAY_URL,
+    emailProviderUrl: env.EMAIL_PROVIDER_URL,
     publicBaseUrl: env.PUBLIC_BASE_URL,
     ...overrides,
   });

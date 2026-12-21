@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -10,7 +11,7 @@ import { retryDelayMs } from './backoff.js';
 import { Clock } from '../common/clock.js';
 import { DELIVERY_CONFIG, type DeliveryConfig } from './delivery.config.js';
 import type { ConfirmationMessage } from './delivery-channel.js';
-import type { Delivery } from './delivery.entity.js';
+import { type Delivery, isActive } from './delivery.entity.js';
 
 export type SendOutcome = { ok: true } | { ok: false; error: string };
 
@@ -36,9 +37,7 @@ export class DeliveriesService {
     return this.store.update((draft) => {
       const due = Object.values(draft.deliveries)
         .filter(
-          (d) =>
-            d.status !== 'ACKNOWLEDGED' &&
-            Date.parse(d.nextAttemptAt) <= now.getTime(),
+          (d) => isActive(d) && Date.parse(d.nextAttemptAt) <= now.getTime(),
         )
         .sort(
           (a, b) => Date.parse(a.nextAttemptAt) - Date.parse(b.nextAttemptAt),
@@ -58,6 +57,9 @@ export class DeliveriesService {
           confirmationCode: booking.code,
           reservationId: booking.reservationId,
           guest: booking.guest,
+          // The delivery's own contact, not the booking's: a delivery never
+          // changes where it goes.
+          contact: delivery.contact,
           attempt: delivery.attempts,
           ackUrl: `${this.config.publicBaseUrl}/deliveries/${delivery.id}/ack`,
           ackToken: delivery.ackToken,
@@ -66,15 +68,19 @@ export class DeliveriesService {
     });
   }
 
-  /** Records how a send went. Never downgrades a delivery that was acked meanwhile. */
+  /**
+   * Records how a send went. Never touches a delivery that was acknowledged
+   * or superseded meanwhile.
+   */
   async recordSendOutcome(
     deliveryId: string,
     outcome: SendOutcome,
   ): Promise<void> {
     await this.store.update((draft) => {
       const delivery = draft.deliveries[deliveryId];
-      // The device may ack before its webhook response even reaches us.
-      if (!delivery || delivery.status === 'ACKNOWLEDGED') return;
+      // The guest may ack before the channel's response even reaches us, or
+      // change their contact while this send was in flight.
+      if (!delivery || !isActive(delivery)) return;
       if (outcome.ok) {
         delivery.status = 'SENT';
         delete delivery.lastError;
@@ -85,9 +91,11 @@ export class DeliveriesService {
   }
 
   /**
-   * The device confirms receipt. Idempotent: an ack for an already
+   * The guest confirms receipt. Idempotent: an ack for an already
    * acknowledged delivery (a retried ack, or an ack of a duplicate message)
-   * succeeds without changing anything.
+   * succeeds without changing anything. An ack for a delivery to a contact
+   * the guest has since replaced is refused: the confirmation now belongs to
+   * the new contact, which keeps being retried until it acknowledges.
    */
   async acknowledge(deliveryId: string, ackToken: string): Promise<Delivery> {
     const now = this.clock.now().toISOString();
@@ -97,6 +105,11 @@ export class DeliveriesService {
         throw new NotFoundException(`Unknown delivery ${deliveryId}`);
       if (!tokensMatch(delivery.ackToken, ackToken)) {
         throw new ForbiddenException('Invalid ack token');
+      }
+      if (delivery.status === 'SUPERSEDED') {
+        throw new ConflictException(
+          'This delivery was replaced: the guest changed their contact',
+        );
       }
       if (delivery.status !== 'ACKNOWLEDGED') {
         delivery.status = 'ACKNOWLEDGED';

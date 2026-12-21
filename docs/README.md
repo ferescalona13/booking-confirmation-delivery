@@ -3,6 +3,11 @@
 Design decisions, failure scenarios, the full API and configuration are in the
 [project README](../README.md).
 
+> These notes describe the original challenge submission. Change 1 kept push
+> to the guest's device as the default and added SMS and email, with contact
+> changes before the acknowledgement; it is described in the
+> [project README](../README.md#change-1-sms-or-email-and-contact-changes).
+
 ## HOW TO RUN
 
 Requires Node.js 22 or later (developed on Node 24). No database or other
@@ -55,11 +60,10 @@ npm run lint
 
 ### Manual testing
 
-- `docs/Manual_Testing_Plan.pdf`: 50 test cases, step by step, success and
+- `docs/Manual_Testing_Plan.pdf`: 67 test cases, step by step, success and
   failure cases.
 - `docs/postman/Booking_Confirmation_Delivery.postman_collection.json`: the
-  same cases as a Postman collection, plus health checks (folder H). Folders A
-  to H run automatically in the
+  same cases as a Postman collection. Folders A to I run automatically in the
   Collection Runner (start the app with the fast demo settings above); folder Z
   holds the cases that need a manual step. From the command line:
 
@@ -69,10 +73,11 @@ npm run lint
     --folder "B. Delivery and lookup (GET /:code)" \
     --folder "C. Acknowledgements (POST /deliveries/:id/ack)" \
     --folder "D. Reliability scenarios" \
-    --folder "E. Simulated phones (/simulator)" \
+    --folder "E. Simulated devices and inboxes (/simulator)" \
     --folder "F. Rate limiting (GET /:code)" \
-    --folder "G. Signed webhooks (POST /simulator/webhook)" \
-    --folder "H. Health checks (GET /health, GET /health/live)"
+    --folder "G. Signed webhooks (POST /simulator/webhook, /sms, /email)" \
+    --folder "H. Health checks (GET /health, GET /health/live)" \
+    --folder "I. Contact changes (PUT /bookings/:reservationId/contact)"
   ```
 
 ## ASSUMPTIONS
@@ -125,9 +130,8 @@ Left out on purpose, or for lack of time:
   on restart.
 - **Persistent de-duplication on the phone.** The simulated phone remembers
   delivery ids in memory; a real app would keep them in local storage.
-- **Manual test coverage of the last two extras.** Both have automated
-  end-to-end tests. The health checks are in the Postman collection (folder H,
-  TC-51 to TC-54) but not in the PDF test plan; Swagger is in neither.
+- **Manual test coverage of Swagger.** It has automated end-to-end tests, but
+  is not in the PDF test plan or the Postman collection.
 
 ## AI LOG
 

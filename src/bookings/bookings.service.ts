@@ -1,10 +1,17 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Clock } from '../common/clock.js';
+import {
+  type NewContact,
+  PUSH,
+  resolveContact,
+  sameContact,
+} from '../common/contact.js';
 import { type Delivery, newDelivery } from '../deliveries/delivery.entity.js';
 import { type DataState, StateStore } from '../storage/state-store.js';
 import type { Booking } from './booking.entity.js';
@@ -33,15 +40,26 @@ export class BookingsService {
    *
    * Idempotent per reservationId: repeating the request (a client retry, a
    * double click) returns the existing booking instead of a second code, so
-   * the guest never gets two confirmations for one reservation.
+   * the guest never gets two confirmations for one reservation. A different
+   * guest is a conflict. So is a different contact, when one is given:
+   * changing it is an explicit request (changeContact).
+   *
+   * Without a contact, the code goes to the guest's device by push.
    */
   async create(input: CreateBookingInput): Promise<BookingWithDelivery> {
+    const contact = resolveContact(input.contact ?? PUSH, input.guest);
     return this.store.update((draft) => {
       const existing = findByReservationId(draft, input.reservationId);
       if (existing) {
         if (existing.guest !== input.guest) {
           throw new ConflictException(
             `Reservation ${input.reservationId} is already booked for another guest`,
+          );
+        }
+        if (input.contact && !sameContact(existing.contact, contact)) {
+          throw new ConflictException(
+            `Reservation ${input.reservationId} is already booked with a different contact; ` +
+              `change it with PUT /bookings/${input.reservationId}/contact`,
           );
         }
         return {
@@ -51,16 +69,61 @@ export class BookingsService {
       }
 
       const now = this.clock.now().toISOString();
+      const code = this.reserveUniqueCode(draft);
+      const delivery = newDelivery(randomUUID(), code, contact, now);
       const booking: Booking = {
-        code: this.reserveUniqueCode(draft),
+        code,
         reservationId: input.reservationId,
         guest: input.guest,
-        deliveryId: randomUUID(),
+        contact,
+        deliveryId: delivery.id,
         createdAt: now,
       };
-      const delivery = newDelivery(booking.deliveryId, booking.code, now);
       draft.bookings[booking.code] = booking;
       draft.deliveries[delivery.id] = delivery;
+      return { booking, delivery };
+    });
+  }
+
+  /**
+   * Sends the confirmation to a new contact instead of the current one. In one
+   * atomic update, the current delivery is SUPERSEDED (never claimed again, its
+   * ack refused) and a new delivery to the new contact starts, so from this
+   * point on only the new contact is sent anything.
+   *
+   * Push goes back to the guest's own device. Idempotent: the same contact
+   * again changes nothing. Once the guest has acknowledged, they have the
+   * code, so a change is a conflict.
+   */
+  async changeContact(
+    reservationId: string,
+    newContact: NewContact,
+  ): Promise<BookingWithDelivery> {
+    const now = this.clock.now().toISOString();
+    return this.store.update((draft) => {
+      const booking = findByReservationId(draft, reservationId);
+      if (!booking) {
+        throw new NotFoundException(
+          `No booking for reservation ${reservationId}`,
+        );
+      }
+      const contact = resolveContact(newContact, booking.guest);
+      const current = draft.deliveries[booking.deliveryId];
+      if (sameContact(booking.contact, contact)) {
+        return { booking, delivery: current };
+      }
+      if (current.status === 'ACKNOWLEDGED') {
+        throw new ConflictException(
+          `Reservation ${reservationId} is already confirmed: the guest acknowledged the code`,
+        );
+      }
+
+      current.status = 'SUPERSEDED';
+      current.supersededAt = now;
+      const delivery = newDelivery(randomUUID(), booking.code, contact, now);
+      draft.deliveries[delivery.id] = delivery;
+      booking.contact = contact;
+      booking.deliveryId = delivery.id;
       return { booking, delivery };
     });
   }

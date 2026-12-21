@@ -43,7 +43,13 @@ describe('Deliveries (e2e)', () => {
     await worker.runOnce();
     expect(received).toHaveLength(1);
     const [message] = received;
-    expect(message).toMatchObject({ reservationId: 'R123', attempt: 1 });
+    // No contact given: by push to the guest's device.
+    expect(message).toMatchObject({
+      reservationId: 'R123',
+      guest: 'ana@example.com',
+      contact: { channel: 'push', address: 'ana@example.com' },
+      attempt: 1,
+    });
 
     const sent = await request(server)
       .get(`/${message.confirmationCode}`)

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { isActive } from '../deliveries/delivery.entity.js';
 import { DeliveryWorker } from '../deliveries/delivery.worker.js';
 import { StateStore } from '../storage/state-store.js';
 
@@ -67,7 +68,7 @@ export class HealthIndicators {
     try {
       pendingSince = await this.store.read((s) =>
         Object.values(s.deliveries)
-          .filter((d) => d.status !== 'ACKNOWLEDGED')
+          .filter(isActive)
           .map((d) => Date.parse(d.createdAt)),
       );
     } catch {

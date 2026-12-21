@@ -6,8 +6,9 @@ import { HealthModule } from './health/health.module.js';
 import { SimulatorModule } from './simulator/simulator.module.js';
 import { StorageModule } from './storage/storage.module.js';
 
-// The simulated guest phones run in this process unless SIMULATOR_ENABLED=false
-// (for example when GUEST_WEBHOOK_URL points at a real device service).
+// The simulated guest devices and inboxes run in this process unless SIMULATOR_ENABLED=false
+// (for example when GUEST_WEBHOOK_URL, SMS_GATEWAY_URL and EMAIL_PROVIDER_URL point at real
+// receivers).
 const simulator =
   process.env.SIMULATOR_ENABLED === 'false' ? [] : [SimulatorModule];
 

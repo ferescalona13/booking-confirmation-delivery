@@ -8,6 +8,8 @@ describe('loadDeliveryConfig', () => {
         DELIVERY_WORKER_ENABLED: 'false',
         DELIVERY_BASE_DELAY_MS: '10000',
         GUEST_WEBHOOK_URL: 'http://device.test/hook',
+        SMS_GATEWAY_URL: 'http://sms.test/messages',
+        EMAIL_PROVIDER_URL: 'http://email.test/send',
       },
     );
 
@@ -15,6 +17,8 @@ describe('loadDeliveryConfig', () => {
       workerEnabled: false,
       baseDelayMs: 10_000,
       webhookUrl: 'http://device.test/hook',
+      smsGatewayUrl: 'http://sms.test/messages',
+      emailProviderUrl: 'http://email.test/send',
     });
   });
 

@@ -2,7 +2,12 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { type DataState, emptyState, StateStore } from './state-store.js';
 
-const FORMAT_VERSION = 1;
+/**
+ * 2: bookings have a contact (push, SMS or email) besides the `guest`, and
+ * each delivery records the contact it goes to. Version 1 files are upgraded
+ * when loaded (see migrateFromV1).
+ */
+const FORMAT_VERSION = 2;
 
 interface StateFile extends DataState {
   version: number;
@@ -39,7 +44,8 @@ export class JsonFileStateStore extends StateStore {
     } catch {
       throw new Error(`State file ${this.filePath} is not valid JSON`);
     }
-    if (!isStateFile(parsed)) {
+    if (isStateFile(parsed, 1)) return migrateFromV1(parsed);
+    if (!isStateFile(parsed, FORMAT_VERSION)) {
       throw new Error(
         `State file ${this.filePath} has an unexpected format (expected version ${FORMAT_VERSION})`,
       );
@@ -56,11 +62,32 @@ export class JsonFileStateStore extends StateStore {
   }
 }
 
-function isStateFile(value: unknown): value is StateFile {
+/**
+ * Version 1 only had push, to the device of `booking.guest`. That becomes
+ * the push contact, on the booking and on its deliveries. Saved as version 2
+ * by the next write.
+ */
+export function migrateFromV1(file: StateFile): DataState {
+  const bookings: DataState['bookings'] = {};
+  const deliveries: DataState['deliveries'] = {};
+  for (const [code, old] of Object.entries(file.bookings)) {
+    bookings[code] = {
+      ...old,
+      contact: { channel: 'push', address: old.guest },
+    };
+  }
+  for (const [id, delivery] of Object.entries(file.deliveries)) {
+    const booking = bookings[delivery.bookingCode];
+    deliveries[id] = { ...delivery, contact: booking.contact };
+  }
+  return { bookings, deliveries };
+}
+
+function isStateFile(value: unknown, version: number): value is StateFile {
   if (typeof value !== 'object' || value === null) return false;
   const file = value as Partial<StateFile>;
   return (
-    file.version === FORMAT_VERSION &&
+    file.version === version &&
     typeof file.bookings === 'object' &&
     file.bookings !== null &&
     typeof file.deliveries === 'object' &&

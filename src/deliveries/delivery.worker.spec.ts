@@ -1,8 +1,13 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { BookingsService } from '../bookings/bookings.service.js';
 import { ConfirmationCodeGenerator } from '../bookings/confirmation-code.generator.js';
 import { InMemoryStateStore } from '../storage/in-memory-state-store.js';
 import type { Clock } from '../common/clock.js';
+import type { Contact } from '../common/contact.js';
 import { DeliveriesService } from './deliveries.service.js';
 import { loadDeliveryConfig } from './delivery.config.js';
 import type {
@@ -36,6 +41,9 @@ class FakeChannel implements DeliveryChannel {
     await this.behaviour(message, signal);
   }
 }
+
+const PUSH: Contact = { channel: 'push', address: 'ana@example.com' };
+const EMAIL: Contact = { channel: 'email', address: 'ana@example.com' };
 
 // Retry delays fall in [base/2, max]: 2s..60s.
 const SHORTEST_RETRY_MS = 2_000;
@@ -92,6 +100,7 @@ describe('Delivery worker', () => {
         confirmationCode: booking.code,
         reservationId: 'R123',
         guest: 'ana@example.com',
+        contact: PUSH,
         attempt: 1,
         ackUrl: `http://api.test/deliveries/${delivery.id}/ack`,
         ackToken: delivery.ackToken,
@@ -190,6 +199,63 @@ describe('Delivery worker', () => {
 
     expect(counts.reduce((a, b) => a + b)).toBe(2);
     expect(new Set(channel.received.map((m) => m.deliveryId)).size).toBe(2);
+  });
+
+  describe('when the guest changes their contact before acknowledging', () => {
+    it('stops sending to the old contact and sends to the new one', async () => {
+      const { delivery: old } = await book();
+      await worker.runOnce(); // reached the old phone, ack still pending
+
+      const { delivery: replacement } = await bookings.changeContact(
+        'R123',
+        EMAIL,
+      );
+      clock.advance(LONGEST_RETRY_MS * 10);
+      expect(await worker.runOnce()).toBe(1);
+      clock.advance(LONGEST_RETRY_MS * 10);
+      await worker.runOnce();
+
+      expect(channel.received.map((m) => [m.deliveryId, m.contact])).toEqual([
+        [old.id, PUSH],
+        [replacement.id, EMAIL],
+        [replacement.id, EMAIL],
+      ]);
+      expect((await deliveryOf(old.id)).status).toBe('SUPERSEDED');
+    });
+
+    it('ignores the outcome of a send to the old contact that was already in flight', async () => {
+      const { delivery: old } = await book();
+      // The contact changes while the send to the old device is in progress.
+      channel.behaviour = async () => {
+        await bookings.changeContact('R123', EMAIL);
+      };
+
+      await worker.runOnce();
+
+      expect(await deliveryOf(old.id)).toMatchObject({
+        status: 'SUPERSEDED',
+        attempts: 1,
+      });
+    });
+
+    it('refuses a late ack from the old contact, and keeps delivering to the new one', async () => {
+      const { delivery: old } = await book();
+      await worker.runOnce();
+      const { delivery: replacement } = await bookings.changeContact(
+        'R123',
+        EMAIL,
+      );
+
+      await expect(
+        deliveries.acknowledge(old.id, old.ackToken),
+      ).rejects.toBeInstanceOf(ConflictException);
+
+      clock.advance(LONGEST_RETRY_MS);
+      await worker.runOnce();
+      expect((await deliveryOf(replacement.id)).status).toBe('SENT');
+      await deliveries.acknowledge(replacement.id, replacement.ackToken);
+      expect((await deliveryOf(replacement.id)).status).toBe('ACKNOWLEDGED');
+    });
   });
 
   describe('acknowledge', () => {

@@ -15,6 +15,7 @@ function message(baseUrl: string) {
     confirmationCode: 'fake1',
     reservationId: 'R0000',
     guest: GUEST,
+    contact: { channel: 'push', address: GUEST },
     attempt: 1,
     ackUrl: `${baseUrl}/deliveries/00000000-0000-4000-8000-000000000000/ack`,
     ackToken: 'x',
@@ -50,12 +51,16 @@ describe('Signed webhooks (e2e)', () => {
     expect(device.status).toBe(404);
   }
 
-  it('real deliveries are signed and accepted', async () => {
+  it('real deliveries are signed and accepted, by push, SMS and email', async () => {
     await harness.book('R123', GUEST);
+    await harness.book('R456', 'bob@example.com', '+34600111222');
+    await harness.book('R789', 'eve@example.com', 'eve@example.com');
     await harness.deliverRound();
 
-    const code = await harness.codeFor('R123');
-    expect((await harness.lookup(code)).delivery.status).toBe('ACKNOWLEDGED');
+    for (const reservation of ['R123', 'R456', 'R789']) {
+      const code = await harness.codeFor(reservation);
+      expect((await harness.lookup(code)).delivery.status).toBe('ACKNOWLEDGED');
+    }
   });
 
   it('rejects an unsigned message', async () => {

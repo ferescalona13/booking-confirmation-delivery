@@ -17,6 +17,7 @@ function delivery(id: string, status: DeliveryStatus, ageMs: number) {
   return {
     id,
     bookingCode: id,
+    contact: { channel: 'sms' as const, address: '+34600111222' },
     status,
     ackToken: 't',
     attempts: 1,
@@ -101,6 +102,8 @@ describe('HealthIndicators', () => {
         s.deliveries.a = delivery('a', 'SENT', 90_000);
         s.deliveries.b = delivery('b', 'PENDING', 10_000);
         s.deliveries.c = delivery('c', 'ACKNOWLEDGED', 5 * PENDING_WARN_MS);
+        // Replaced by a delivery to the guest's new contact: not pending.
+        s.deliveries.d = delivery('d', 'SUPERSEDED', 5 * PENDING_WARN_MS);
       });
 
       expect(await indicators().deliveries()).toEqual({

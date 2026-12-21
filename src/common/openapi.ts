@@ -18,16 +18,19 @@ export function buildOpenApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle('Booking Confirmation Delivery')
     .setDescription(
       'Creates bookings and delivers each confirmation code to the guest ' +
-        'out-of-band (signed webhook), retrying until the guest device ' +
-        'acknowledges it. The code is never in the POST /bookings response.',
+        'out-of-band, by push to their device (or by SMS or email), retrying ' +
+        'until the guest ' +
+        'acknowledges it. If the guest changes their contact first, the code ' +
+        'goes to the new contact only. The code is never in the POST ' +
+        '/bookings response.',
     )
     .setVersion('1.0')
     .addTag('bookings', 'Create bookings and look them up by code')
-    .addTag('deliveries', 'Acknowledgements from guest devices')
+    .addTag('deliveries', 'Acknowledgements from guests')
     .addTag('health', 'Readiness and liveness checks')
     .addTag(
       'simulator',
-      'Simulated guest phones (the other end of the webhook)',
+      'Simulated guest devices (push), SMS gateway, email provider and inboxes',
     )
     .build();
   return SwaggerModule.createDocument(app, config);

@@ -29,12 +29,18 @@ describe('OpenAPI docs (e2e)', () => {
 
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/bookings',
+      '/bookings/{reservationId}/contact',
       '/deliveries/{id}/ack',
       '/health',
       '/health/live',
+      '/simulator/email',
       '/simulator/guests',
       '/simulator/guests/{guest}',
       '/simulator/guests/{guest}/settings',
+      '/simulator/inboxes',
+      '/simulator/inboxes/{address}',
+      '/simulator/inboxes/{address}/settings',
+      '/simulator/sms',
       '/simulator/webhook',
       '/{code}',
     ]);
@@ -42,6 +48,30 @@ describe('OpenAPI docs (e2e)', () => {
     const createBody =
       doc.paths['/bookings'].post.requestBody.content['application/json']
         .schema;
+    const push = {
+      type: 'object',
+      required: ['channel'],
+      additionalProperties: false,
+      properties: { channel: { type: 'string', enum: ['push'] } },
+    };
+    const sms = {
+      type: 'object',
+      required: ['channel', 'address'],
+      additionalProperties: false,
+      properties: {
+        channel: { type: 'string', enum: ['sms'] },
+        address: { type: 'string', pattern: '^\\+[1-9]\\d{7,14}$' },
+      },
+    };
+    const email = {
+      type: 'object',
+      required: ['channel', 'address'],
+      additionalProperties: false,
+      properties: {
+        channel: { type: 'string', enum: ['email'] },
+        address: { type: 'string', format: 'email' },
+      },
+    };
     expect(createBody).toMatchObject({
       type: 'object',
       required: ['reservationId', 'guest'],
@@ -49,8 +79,15 @@ describe('OpenAPI docs (e2e)', () => {
       properties: {
         reservationId: { type: 'string', minLength: 1, maxLength: 64 },
         guest: { type: 'string', format: 'email' },
+        contact: { oneOf: [push, sms, email] },
       },
     });
+
+    const changeBody =
+      doc.paths['/bookings/{reservationId}/contact'].put.requestBody.content[
+        'application/json'
+      ].schema;
+    expect(changeBody).toMatchObject({ oneOf: [push, sms, email] });
 
     const lookup = doc.paths['/{code}'].get;
     expect(lookup.parameters[0].schema).toMatchObject({
